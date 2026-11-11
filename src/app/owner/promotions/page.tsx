@@ -1,0 +1,19 @@
+import type { Metadata } from "next";
+import { PromotionManager } from "@/components/owner/promotion-manager";
+import { listPromotions } from "@/server/services/catalog";
+
+export const metadata: Metadata = { title: "จัดการโปรโมชัน" };
+
+export default async function OwnerPromotionsPage() {
+  const promotions = await listPromotions();
+
+  return (
+    <div>
+      <h1 className="nb-display text-4xl">จัดการโปรโมชัน</h1>
+      <p className="mb-5 text-sm text-nb-muted">
+        เพิ่มโปรโมชันใหม่ หรือเปิด-ปิดโปรที่มีอยู่ ลูกค้าจะเลือกใช้ได้ทันทีในหน้าจองคิว
+      </p>
+      <PromotionManager promotions={promotions} />
+    </div>
+  );
+}

@@ -1,0 +1,393 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens
+   โทนสีมาจาก Mockup ในเล่มนำเสนอ (แดง / น้ำเงินอิเล็กทริก / เหลือง)
+   แต่ลดความหนาของเส้นขอบและเงาลง เพิ่มขนาดตัวอักษรและระยะหายใจ
+   เพื่อให้อ่านภาษาไทยได้สบายตาขึ้น
+--------------------------------------------------------------------------- */
+@theme {
+  --color-nb-red: #cf1a24;
+  --color-nb-red-dark: #961118;
+  --color-nb-red-soft: #fdeceb;
+  --color-nb-blue: #1b2bc9;
+  --color-nb-blue-dark: #141f94;
+  --color-nb-blue-soft: #eceefb;
+  --color-nb-yellow: #ffc700;
+  --color-nb-yellow-soft: #fff6d8;
+
+  --color-nb-ink: #15151a;
+  --color-nb-body: #33333d;
+  --color-nb-muted: #62626e;
+  --color-nb-paper: #f6f5f1;
+  --color-nb-surface: #ffffff;
+  --color-nb-line: #15151a;
+  --color-nb-border: #d9d6cd;
+  --color-nb-soft: #eceae3;
+
+  --font-display: var(--font-display), "Segoe UI", system-ui, sans-serif;
+  --font-sans: var(--font-body), "Segoe UI", system-ui, sans-serif;
+
+  --text-xs: 0.8125rem; /* 13px — เล็กสุดที่ยังอ่านภาษาไทยได้ */
+  --text-sm: 0.9375rem; /* 15px */
+  --text-base: 1.0625rem; /* 17px */
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-nb-paper);
+    color: var(--color-nb-body);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.75; /* ภาษาไทยมีสระบน-ล่าง ต้องการระยะบรรทัดมากกว่าอังกฤษ */
+    -webkit-font-smoothing: antialiased;
+    /* กันหน้าจอเลื่อนซ้ายขวาโดยไม่ตั้งใจบนมือถือ ใช้ clip เพื่อไม่ให้ sticky เสีย */
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    color: var(--color-nb-ink);
+    line-height: 1.35;
+    font-weight: 600;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-nb-blue);
+    outline-offset: 2px;
+  }
+
+  input,
+  select,
+  textarea,
+  button {
+    font-family: inherit;
+    font-size: max(1rem, 1em);
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  dialog::backdrop {
+    background: rgb(21 21 26 / 0.5);
+  }
+
+  html:has(dialog:modal[open]) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+}
+
+@layer components {
+  /* ---------------------------- ตัวอักษร ---------------------------- */
+  .nb-display {
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  /* ป้ายกำกับเหนือช่องกรอก — ไม่ใช้ตัวพิมพ์ใหญ่กับภาษาไทยเพราะอ่านยาก */
+  .nb-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--color-nb-body);
+  }
+
+  /* ป้ายหมวดเล็ก ๆ ภาษาอังกฤษเท่านั้น */
+  .nb-eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--color-nb-muted);
+  }
+
+  .nb-section-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(1.5rem, 3.5vw, 2.125rem);
+    line-height: 1.25;
+    color: var(--color-nb-ink);
+  }
+
+  .nb-rule {
+    height: 4px;
+    width: 3.5rem;
+    background: var(--color-nb-red);
+  }
+
+  .nb-lead {
+    color: var(--color-nb-muted);
+    max-width: 62ch;
+  }
+
+  /* ------------------------------ กล่อง ------------------------------ */
+  /* การ์ดหลัก — มีเงาแข็งแบบ Pop Art ใช้เฉพาะกล่องสำคัญ */
+  .nb-card {
+    background: var(--color-nb-surface);
+    border: 2px solid var(--color-nb-line);
+    box-shadow: 5px 5px 0 var(--color-nb-line);
+  }
+
+  /* การ์ดรอง — เส้นบางไม่มีเงา ใช้กับรายการยาว ๆ ให้หน้าจอไม่รก */
+  .nb-card-flat {
+    background: var(--color-nb-surface);
+    border: 1px solid var(--color-nb-border);
+    border-radius: 2px;
+  }
+
+  .nb-panel {
+    background: var(--color-nb-surface);
+    border: 1px solid var(--color-nb-border);
+    border-left: 4px solid var(--color-nb-blue);
+  }
+
+  /* ------------------------------ ปุ่ม ------------------------------- */
+  .nb-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 48px;
+    padding: 0.5rem 1.25rem;
+    border: 2px solid var(--color-nb-line);
+    font-weight: 600;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    text-align: center;
+    transition:
+      transform 120ms ease,
+      box-shadow 120ms ease,
+      background-color 120ms ease;
+  }
+
+  .nb-btn-red,
+  .nb-btn-blue,
+  .nb-btn-yellow {
+    box-shadow: 3px 3px 0 var(--color-nb-line);
+  }
+
+  .nb-btn-red:hover:not(:disabled),
+  .nb-btn-blue:hover:not(:disabled),
+  .nb-btn-yellow:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+    box-shadow: 5px 5px 0 var(--color-nb-line);
+  }
+
+  .nb-btn:active:not(:disabled) {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 var(--color-nb-line);
+  }
+
+  .nb-btn:disabled {
+    opacity: 0.5;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  .nb-btn-red {
+    background: var(--color-nb-red);
+    color: #fff;
+  }
+  .nb-btn-blue {
+    background: var(--color-nb-blue);
+    color: #fff;
+  }
+  .nb-btn-yellow {
+    background: var(--color-nb-yellow);
+    color: var(--color-nb-ink);
+  }
+  .nb-btn-ghost {
+    background: var(--color-nb-surface);
+    color: var(--color-nb-ink);
+  }
+  .nb-btn-ghost:hover:not(:disabled) {
+    background: var(--color-nb-soft);
+  }
+
+  /* ปุ่มลำดับรอง — ไม่มีกรอบหนา ลดความรกของหน้าจอ */
+  .nb-btn-quiet {
+    min-height: 40px;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--color-nb-border);
+    background: var(--color-nb-surface);
+    color: var(--color-nb-body);
+    font-weight: 600;
+    font-size: var(--text-xs);
+  }
+  .nb-btn-quiet:hover:not(:disabled) {
+    border-color: var(--color-nb-line);
+    background: var(--color-nb-soft);
+  }
+
+  .nb-btn-sm {
+    min-height: 40px;
+    padding: 0.375rem 0.875rem;
+    font-size: var(--text-xs);
+  }
+
+  /* ------------------------------ ฟอร์ม ------------------------------ */
+  .nb-input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.625rem 0.875rem;
+    background: var(--color-nb-surface);
+    border: 1px solid #9a968c;
+    border-radius: 2px;
+    color: var(--color-nb-ink);
+    line-height: 1.6;
+  }
+
+  .nb-input:hover {
+    border-color: var(--color-nb-line);
+  }
+
+  .nb-input:focus {
+    border-color: var(--color-nb-blue);
+  }
+
+  .nb-input::placeholder {
+    color: #8a8a95;
+  }
+
+  /* ใช้ :user-invalid เพื่อไม่ให้ช่องที่ยังไม่ได้แตะขึ้นสีแดง */
+  .nb-input:user-invalid {
+    border-color: var(--color-nb-red);
+    background: var(--color-nb-red-soft);
+  }
+
+  .nb-hint {
+    margin-top: 0.25rem;
+    font-size: var(--text-xs);
+    color: var(--color-nb-muted);
+    line-height: 1.6;
+  }
+
+  .nb-error {
+    margin-top: 0.25rem;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    color: var(--color-nb-red-dark);
+    line-height: 1.6;
+  }
+
+  /* ----------------------------- ป้ายสถานะ ---------------------------- */
+  .nb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.625rem;
+    border: 1px solid var(--color-nb-line);
+    border-radius: 2px;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  /* ----------------------------- ตาราง ------------------------------- */
+  /* กล่องครอบตาราง: เลื่อนแนวนอนได้โดยไม่ถูกเงาแข็งบังเนื้อหาคอลัมน์ขวาสุด */
+  .nb-table-wrap {
+    background: var(--color-nb-surface);
+    border: 1px solid var(--color-nb-border);
+    border-radius: 2px;
+    overflow-x: auto;
+  }
+
+  .nb-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+  }
+
+  .nb-table thead th {
+    padding: 0.75rem 1rem;
+    background: var(--color-nb-soft);
+    text-align: start;
+    font-weight: 600;
+    font-size: var(--text-xs);
+    color: var(--color-nb-body);
+    border-bottom: 1px solid var(--color-nb-border);
+    white-space: nowrap;
+  }
+
+  .nb-table tbody td,
+  .nb-table tbody th {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--color-nb-border);
+    vertical-align: top;
+    text-align: start;
+    font-weight: 400;
+  }
+
+  .nb-table tbody tr:last-child td,
+  .nb-table tbody tr:last-child th {
+    border-bottom: 0;
+  }
+
+  .nb-table tbody tr:hover {
+    background: var(--color-nb-yellow-soft);
+  }
+}
+
+@layer utilities {
+  .nb-grain {
+    background-image: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--color-nb-ink) 8%, transparent) 1px,
+      transparent 0
+    );
+    background-size: 16px 16px;
+  }
+
+  .nb-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-nb-border) transparent;
+  }
+
+  /* กราฟ SVG: กำหนดความสูงผ่าน CSS ไม่ใช่ attribute height="auto" ซึ่งไม่ถูกต้อง */
+  .nb-chart {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* จอกว้างมากแล้วกราฟจะสูงตามสัดส่วนจนล้นจอ จึงจำกัดความสูงไว้ */
+    max-height: 20rem;
+  }
+}
+
+@media print {
+  .print\:hidden {
+    display: none !important;
+  }
+  .nb-card {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

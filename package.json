@@ -1,0 +1,47 @@
+{
+  "name": "nail-berry-gel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ระบบจัดการการจองคิวและการให้บริการร้านทำเล็บผ่านเว็บแอพพลิเคชัน (Web-based Nail Salon Service and Appointment Management System)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test:smoke": "tsx tests/smoke.ts",
+    "shots": "node tests/screenshots.mjs docs/screenshots",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:studio": "prisma studio",
+    "test:e2e": "node tests/e2e.mjs",
+    "shots:responsive": "node tests/responsive.mjs docs/screenshots/responsive"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.16.0",
+    "@supabase/supabase-js": "^2.58.0",
+    "bcryptjs": "^3.0.2",
+    "dayjs": "^1.11.13",
+    "next": "^15.5.0",
+    "next-auth": "^5.0.0-beta.29",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.13",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "playwright-core": "^1.65.0",
+    "prisma": "^6.16.0",
+    "tailwindcss": "^4.1.13",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  }
+}

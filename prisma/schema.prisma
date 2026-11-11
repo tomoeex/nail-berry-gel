@@ -1,0 +1,339 @@
+// ---------------------------------------------------------------------------
+// ระบบจัดการการจองคิวและการให้บริการร้านทำเล็บ (nail_berry.gel)
+// โครงสร้างตาราง: อ้างอิง 3.6 Entity Relationship Diagram + 3.7 Data Dictionary
+//
+// ปรับแก้จากเล่มนำเสนอ 3 จุดที่ตกค้างจากเทมเพลตอื่น:
+//   1) Customer.user_type (Student/HR) -> Role (CUSTOMER / OWNER / ADMIN)
+//   2) Service.department (ไม่ได้ใช้)  -> category (หมวดบริการ)
+//   3) Booking.Staff_ID ที่คำอธิบายเป็น "สถานะการชำระเงิน" -> แยกเป็น
+//      Booking.staffId (FK ช่าง) และ Payment.status (สถานะการชำระเงิน)
+//
+// เพิ่มตารางที่ DFD process 4.0 / 5.0 ต้องใช้แต่ยังไม่มีใน Data Dictionary:
+//   Payment, Message (ระบบแชต), Promotion, OtpCode, SecurityLog, ShopProfile
+// ---------------------------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  CUSTOMER
+  OWNER
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING // รอเจ้าของร้านอนุมัติ
+  CONFIRMED // ยืนยันคิวแล้ว
+  REJECTED // ปฏิเสธคำขอจอง
+  RESCHEDULED // เลื่อนนัด
+  COMPLETED // ให้บริการเสร็จสิ้น
+  CANCELLED // ยกเลิก
+}
+
+enum PaymentKind {
+  DEPOSIT // มัดจำ
+  BALANCE // ยอดคงเหลือหน้าร้าน
+}
+
+enum PaymentMethod {
+  QR
+  CASH
+  TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum DiscountType {
+  PERCENT
+  AMOUNT
+}
+
+enum PointType {
+  EARN // ได้แต้มจากการใช้บริการ
+  REDEEM // ใช้แต้มแลกส่วนลด
+  ADJUST // ปรับแต้มโดยร้าน (เช่น ย้ายแต้มเดิมจาก LINE)
+}
+
+enum MessageSender {
+  CUSTOMER
+  SHOP
+}
+
+// 1. Customer -------------------------------------------------------------
+model Customer {
+  custId    String   @id @default(cuid()) @map("cust_id")
+  username  String   @unique
+  password  String // เก็บเป็น hash (bcrypt) เท่านั้น
+  role      Role     @default(CUSTOMER) @map("user_type")
+  name      String
+  email     String?  @unique
+  phone     String?
+  avatarUrl String?  @map("avatar_url")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  bookings     Booking[]
+  reviews      Review[]
+  messages     Message[]
+  otpCodes     OtpCode[]
+  securityLogs SecurityLog[]
+  points       PointTransaction[]
+
+  @@map("customer")
+}
+
+// 2. Booking --------------------------------------------------------------
+model Booking {
+  bookingId    String        @id @default(cuid()) @map("booking_id")
+  bookingDate  DateTime      @map("booking_date") @db.Date
+  bookingTime  String        @map("booking_time") // "HH:mm" ตาม Data Dictionary
+  durationMin  Int           @default(60) @map("duration_min")
+  custId       String        @map("cust_id")
+  serviceId    String        @map("service_id")
+  staffId      String?       @map("staff_id")
+  promotionId  String?       @map("promotion_id")
+  nailImageUrl String?       @map("nail_image_url") // รูปตัวอย่างลายเล็บที่ลูกค้าแนบ
+  note         String?
+  status       BookingStatus @default(PENDING)
+  basePrice    Int           @default(0) @map("base_price")
+  discount     Int           @default(0)
+  pointsUsed   Int           @default(0) @map("points_used")
+  pointsEarned Int           @default(0) @map("points_earned")
+  totalPrice   Int           @default(0) @map("total_price")
+  depositDue   Int           @default(100) @map("deposit_due")
+  rejectReason String?       @map("reject_reason")
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  customer  Customer   @relation(fields: [custId], references: [custId], onDelete: Cascade)
+  service   Service    @relation(fields: [serviceId], references: [serviceId])
+  staff     Staff?     @relation(fields: [staffId], references: [staffId])
+  promotion Promotion? @relation(fields: [promotionId], references: [promoId])
+  payments  Payment[]
+  messages  Message[]
+  points    PointTransaction[]
+  items     BookingItem[]
+  review    Review?
+
+  @@index([bookingDate, staffId])
+  @@index([custId])
+  @@map("booking")
+}
+
+// 3. Service --------------------------------------------------------------
+model Service {
+  serviceId    String   @id @default(cuid()) @map("service_id")
+  serviceName  String   @map("service_name")
+  servicePrice Int      @map("service_price")
+  description  String?
+  category     String
+  durationMin  Int      @default(60) @map("duration_min")
+  extraCharge  Int      @default(0) @map("extra_charge")
+  imageUrl     String?  @map("image_url")
+  /** รูปเพิ่มเติมที่แสดงในหน้ารายละเอียดบริการ */
+  gallery      String[] @default([])
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  bookings     Booking[]
+  bookingItems BookingItem[]
+
+  @@map("service")
+}
+
+// 4. Staff ----------------------------------------------------------------
+model Staff {
+  staffId   String   @id @default(cuid()) @map("staff_id")
+  staffName String   @map("staff_name")
+  type      String // Hard Skill / Soft Skill
+  category  String // หมวดหมู่ทักษะ
+  workStart String   @default("10:00") @map("work_start")
+  workEnd   String   @default("16:00") @map("work_end")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  bookings Booking[]
+
+  @@map("staff")
+}
+
+// 5. Review ---------------------------------------------------------------
+model Review {
+  reviewId   String   @id @default(cuid()) @map("review_id")
+  bookingId  String   @unique @map("booking_id")
+  custId     String   @map("cust_id")
+  reviewText String   @map("review_text")
+  rating     Int      @default(5)
+  discount   Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  booking  Booking  @relation(fields: [bookingId], references: [bookingId], onDelete: Cascade)
+  customer Customer @relation(fields: [custId], references: [custId], onDelete: Cascade)
+
+  @@map("review")
+}
+
+// 6. Promotion ------------------------------------------------------------
+model Promotion {
+  promoId       String       @id @default(cuid()) @map("promo_id")
+  title         String
+  description   String?
+  code          String?      @unique
+  discountType  DiscountType @default(PERCENT) @map("discount_type")
+  discountValue Int          @map("discount_value")
+  bannerUrl     String?      @map("banner_url")
+  startDate     DateTime     @map("start_date") @db.Date
+  endDate       DateTime     @map("end_date") @db.Date
+  isActive      Boolean      @default(true) @map("is_active")
+  createdAt     DateTime     @default(now()) @map("created_at")
+
+  bookings Booking[]
+
+  @@map("promotion")
+}
+
+// 7. Payment (DFD process 4.0) --------------------------------------------
+model Payment {
+  paymentId  String        @id @default(cuid()) @map("payment_id")
+  bookingId  String        @map("booking_id")
+  kind       PaymentKind
+  amount     Int
+  method     PaymentMethod @default(QR)
+  slipUrl    String?       @map("slip_url")
+  status     PaymentStatus @default(PENDING)
+  verifiedBy String?       @map("verified_by")
+  verifiedAt DateTime?     @map("verified_at")
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  booking Booking @relation(fields: [bookingId], references: [bookingId], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@map("payment")
+}
+
+// 8. Message (ระบบแชตภายใน) ------------------------------------------------
+model Message {
+  messageId String        @id @default(cuid()) @map("message_id")
+  custId    String        @map("cust_id") // 1 ห้องแชต ต่อ ลูกค้า 1 คน
+  bookingId String?       @map("booking_id")
+  sender    MessageSender
+  text      String?
+  imageUrl  String?       @map("image_url")
+  readAt    DateTime?     @map("read_at")
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [custId], references: [custId], onDelete: Cascade)
+  booking  Booking? @relation(fields: [bookingId], references: [bookingId])
+
+  @@index([custId, createdAt])
+  @@map("message")
+}
+
+// 9. OtpCode (2FA / OTP) --------------------------------------------------
+model OtpCode {
+  id         String    @id @default(cuid())
+  custId     String    @map("cust_id")
+  codeHash   String    @map("code_hash")
+  purpose    String // LOGIN | BOOKING
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [custId], references: [custId], onDelete: Cascade)
+
+  @@index([custId, purpose])
+  @@map("otp_code")
+}
+
+// 10. SecurityLog ---------------------------------------------------------
+model SecurityLog {
+  id        String   @id @default(cuid())
+  custId    String?  @map("cust_id")
+  username  String?
+  action    String
+  detail    String?
+  ip        String?
+  userAgent String?  @map("user_agent")
+  success   Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  customer Customer? @relation(fields: [custId], references: [custId], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("security_log")
+}
+
+// 11. ShopProfile (Master Data ของร้าน) -----------------------------------
+model ShopProfile {
+  id             String  @id @default("shop")
+  shopName       String  @map("shop_name")
+  tagline        String?
+  openDays       String  @map("open_days")
+  closedDays     String  @map("closed_days")
+  openTime       String  @map("open_time")
+  closeTime      String  @map("close_time")
+  address        String
+  instagram      String?
+  phone          String?
+  logoUrl        String? @map("logo_url")
+  mapUrl         String? @map("map_url")
+  depositAmount  Int     @default(100) @map("deposit_amount")
+  promptPayQrUrl String? @map("promptpay_qr_url")
+  addressNote    String? @map("address_note")
+  lineUrl        String? @map("line_url")
+  /** ต้องส่งสลิปมัดจำภายในกี่ชั่วโมง ถ้าเกินระบบยกเลิกคิวอัตโนมัติ (ตามผังงานฝั่งลูกค้า) */
+  depositHours   Int     @default(2) @map("deposit_hours")
+  bahtPerPoint   Int     @default(100) @map("baht_per_point")
+  pointValueBaht Int     @default(10) @map("point_value_baht")
+
+  @@map("shop_profile")
+}
+
+// 12. PointTransaction (ระบบสะสมแต้ม — ย้ายมาจากบัตรสะสมแต้มทาง LINE)
+model PointTransaction {
+  id        String    @id @default(cuid())
+  custId    String    @map("cust_id")
+  bookingId String?   @map("booking_id")
+  type      PointType
+  points    Int // บวก = ได้แต้ม, ลบ = ใช้แต้ม
+  note      String?
+  createdBy String?   @map("created_by")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  customer Customer @relation(fields: [custId], references: [custId], onDelete: Cascade)
+  booking  Booking? @relation(fields: [bookingId], references: [bookingId])
+
+  @@index([custId, createdAt])
+  @@map("point_transaction")
+}
+
+// 13. BookingItem (รายการบริการในหนึ่งคิว)
+// ลูกค้าหนึ่งคิวเลือกได้หลายบริการ เช่น ล้างสีเจล + ทาสีเจล + เพ้นท์ลาย
+// เก็บราคาและเวลาไว้ในแถวนี้ด้วย เพื่อให้ประวัติย้อนหลังไม่เปลี่ยนตามการแก้ราคาภายหลัง
+model BookingItem {
+  id          String   @id @default(cuid())
+  bookingId   String   @map("booking_id")
+  serviceId   String   @map("service_id")
+  serviceName String   @map("service_name")
+  unitPrice   Int      @map("unit_price")
+  durationMin Int      @map("duration_min")
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  booking Booking @relation(fields: [bookingId], references: [bookingId], onDelete: Cascade)
+  service Service @relation(fields: [serviceId], references: [serviceId])
+
+  @@index([bookingId])
+  @@map("booking_item")
+}
